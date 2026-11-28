@@ -54,16 +54,18 @@ const DenomUGNOT = "ugnot"
 
 // Hard protocol safety bounds preventing storage bloat and gas griefing.
 const (
-	MaxInputBytes        = 4096
-	MaxTitleBytes        = 120
-	MaxPkgPathBytes      = 160
-	MaxSmokeInputs       = 16
-	MinWithdrawDelay     = int64(10)
-	DefaultWithdrawDelay = int64(50)
-	MinChallengeBlocks   = int64(1)
-	MinLivenessBlocks    = int64(1)
-	SlashRewardBps       = int64(9500) // 95.00% to breaker
-	ProtocolBurnBps      = int64(500)  // 5.00% retained/burned to block self-break wash
-	LivenessBondBps      = int64(1000) // 10.00% anti-griefing challenger bond
-	BpsDenominator       = int64(10000)
+	MaxInputBytes           = 4096
+	MaxTitleBytes           = 120
+	MaxPkgPathBytes         = 160
+	MaxSmokeInputs          = 16
+	MaxSubmissionsPerBounty = 64
+	MaxOpenChallengesPerSub = 8
+	MinWithdrawDelay        = int64(10)
+	DefaultWithdrawDelay    = int64(50)
+	MinChallengeBlocks      = int64(1)
+	MinLivenessBlocks       = int64(1)
+	SlashRewardBps          = int64(9500) // 95.00% to breaker
+	ProtocolBurnBps         = int64(500)  // 5.00% retained/burned to block self-break wash
+	LivenessBondBps         = int64(1000) // 10.00% anti-griefing challenger bond
+	BpsDenominator          = int64(10000)
 )

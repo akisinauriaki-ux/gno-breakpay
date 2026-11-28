@@ -263,12 +263,16 @@ func FinalizeExploitAttempt(cur realm, guardID uint64) (bool, string) {
 	return true, reason
 }
 
-// GetGuard returns read-only metadata for a registered LiveGuard (nil if not found).
-func GetGuard(guardID uint64) *LiveGuard {
+// GetGuard returns an immutable value copy of a registered LiveGuard (zero
+// mutable pointer escape across realm boundaries).
+func GetGuard(guardID uint64) (LiveGuard, bool) {
 	if guardID == 0 || guardID > uint64(len(guards)) {
-		return nil
+		return LiveGuard{}, false
 	}
-	return guards[guardID-1]
+	cp := *guards[guardID-1]
+	cp.Probe = nil
+	cp.PauseHook = nil
+	return cp, true
 }
 
 // GuardCount returns the total number of registered Engine 2 guards.
@@ -277,9 +281,8 @@ func GuardCount() int {
 }
 
 func mustGetGuard(guardID uint64) *LiveGuard {
-	g := GetGuard(guardID)
-	if g == nil {
+	if guardID == 0 || guardID > uint64(len(guards)) {
 		panic("guard not found")
 	}
-	return g
+	return guards[guardID-1]
 }

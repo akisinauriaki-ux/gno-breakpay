@@ -100,9 +100,16 @@ func TestEngine2_EscrowLiveExploitAndAtomicPause(cur realm, t *testing.T) {
 	if !demo_escrow.IsPaused() {
 		t.Fatalf("expected demo_escrow to be automatically emergency-paused!")
 	}
-	g := GetGuard(gid)
-	if g.Status != GuardTriggered || !g.PausedTriggered || g.Winner != whitehat {
+	g, ok := GetGuard(gid)
+	if !ok || g.Status != GuardTriggered || !g.PausedTriggered || g.Winner != whitehat {
 		t.Fatalf("unexpected guard state after trigger: %+v", g)
+	}
+	// Audit Regression #1: mutating returned value copy MUST NOT alter realm storage!
+	g.Bounty = 999_999_999
+	g.Status = GuardActive
+	gFresh, _ := GetGuard(gid)
+	if gFresh.Status != GuardTriggered || gFresh.Bounty != 0 {
+		t.Fatalf("mutable pointer escape detected in GetGuard")
 	}
 	// White-hat received 10,000,001 from PoC tab + 500,000,000 bounty = 510,000,001 ugnot
 	gotBal := banker.NewReadonlyBanker().GetCoin(whitehat, core.DenomUGNOT)
@@ -337,6 +344,15 @@ func TestEngine1_FastKillPanicRoundingClosureAndCleanRefund(cur realm, t *testin
 	if got := banker.NewReadonlyBanker().GetCoin(clean1, core.DenomUGNOT); got != 1_020_000_000 {
 		t.Fatalf("expected clean1 payout 1020000000, got %d", got)
 	}
+	// Audit Regression #2: post-settlement slashing or challenging an honest waiting loser MUST abort!
+	testing.SetRealm(testing.NewUserRealm(hunter))
+	assertAborts(t, "bounty is not open", func() {
+		BreakFast(cross(cur), sClean2, "0,1000,0")
+	})
+	testing.IssueCoins(arenaAddr(), chain.Coins{{Denom: core.DenomUGNOT, Amount: 2_000_000}})
+	assertAborts(t, "bounty is not open", func() {
+		ChallengeLiveness(cross(cur), sClean2, "0,1000,0")
+	})
 	// Builder #2 calls RefundCleanSubmission -> gets 100% of 20 GNOT deposit back!
 	testing.SetRealm(testing.NewUserRealm(clean2))
 	ref := RefundCleanSubmission(cross(cur), sClean2)
@@ -442,10 +458,17 @@ func TestEngine1_CommitRevealAndPath2LivenessCountdown(cur realm, t *testing.T) 
 		ClaimLivenessDefault(cross(cur), cidB)
 	})
 
-	// After 5 blocks without termination proof -> auto-slashed! Bob gets 5 GNOT bond back + 47.5 GNOT reward = 52.5 GNOT!
+	// After 5 blocks without termination proof:
+	// Audit Regression #3: late ProveTermination after deadline MUST abort!
 	testing.SkipHeights(5)
+	testing.SetRealm(testing.NewUserRealm(slop))
+	assertAborts(t, "liveness deadline already passed", func() {
+		ProveTermination(cross(cur), cidB)
+	})
+	testing.SetRealm(testing.NewUserRealm(bob))
 	ClaimLivenessDefault(cross(cur), cidB)
-	if GetSubmission(bombID).Status != SubSlashed {
+	subView, ok := GetSubmission(bombID)
+	if !ok || subView.Status != SubSlashed {
 		t.Fatalf("expected gas-bomb submission auto-slashed on liveness default")
 	}
 	if got := banker.NewReadonlyBanker().GetCoin(bob, core.DenomUGNOT); got != 52_500_000 {

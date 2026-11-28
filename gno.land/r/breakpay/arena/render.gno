@@ -118,10 +118,10 @@ func renderOverview(relPath string) string {
 }
 
 func renderGuardDetail(relPath string, guardID uint64) string {
-	g := GetGuard(guardID)
-	if g == nil {
+	if guardID == 0 || guardID > uint64(len(guards)) {
 		return "# BreakPay\n\nGuard #" + strconv.FormatUint(guardID, 10) + " not found.\n\n[Back](" + relPath + ")"
 	}
+	g := guards[guardID-1]
 	idStr := strconv.FormatUint(g.ID, 10)
 	ok, healthMsg := g.Probe()
 	healthStr := "HEALTHY"
@@ -159,10 +159,10 @@ func renderGuardDetail(relPath string, guardID uint64) string {
 }
 
 func renderBountyDetail(relPath string, bountyID uint64) string {
-	b := GetBounty(bountyID)
-	if b == nil {
+	if bountyID == 0 || bountyID > uint64(len(bounties)) {
 		return "# BreakPay\n\nBounty #" + strconv.FormatUint(bountyID, 10) + " not found.\n\n[Back](" + relPath + ")"
 	}
+	b := bounties[bountyID-1]
 	idStr := strconv.FormatUint(b.ID, 10)
 	var sb strings.Builder
 	sb.WriteString("# Glass Cage Bounty #" + idStr + ": " + core.EscapeMDCell(b.Title) + "\n\n")

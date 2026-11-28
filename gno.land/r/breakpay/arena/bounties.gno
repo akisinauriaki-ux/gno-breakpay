@@ -140,6 +140,9 @@ func SubmitSolver(cur realm, bountyID uint64, pkgPath string, fn core.SolverFunc
 	if b.Status != BountyOpen {
 		panic("bounty is not open")
 	}
+	if len(b.SubIDs) >= core.MaxSubmissionsPerBounty {
+		panic("bounty reached max submissions cap")
+	}
 	core.ValidateText("pkgPath", pkgPath, core.MaxPkgPathBytes)
 	if fn == nil {
 		panic("solver function must not be nil")
@@ -202,6 +205,10 @@ func CommitBreak(cur realm, subID uint64, commitHash string) {
 	defer exitGuard()
 
 	s := mustGetSubmission(subID)
+	b := mustGetBounty(s.BountyID)
+	if b.Status != BountyOpen {
+		panic("bounty is not open")
+	}
 	if s.Status != SubActive {
 		panic("submission is not active")
 	}
@@ -250,6 +257,9 @@ func RevealBreak(cur realm, subID uint64, salt string, input string) (bool, stri
 }
 
 func executeSlashAttempt(cur realm, b *Bounty, s *Submission, input string) (bool, string) {
+	if b.Status != BountyOpen {
+		panic("bounty is not open")
+	}
 	if s.Status != SubActive {
 		panic("submission is not active")
 	}
@@ -302,8 +312,14 @@ func ChallengeLiveness(cur realm, subID uint64, input string) uint64 {
 
 	s := mustGetSubmission(subID)
 	b := mustGetBounty(s.BountyID)
+	if b.Status != BountyOpen {
+		panic("bounty is not open")
+	}
 	if s.Status != SubActive {
 		panic("submission is not active")
+	}
+	if s.OpenChallenges >= core.MaxOpenChallengesPerSub {
+		panic("submission reached max concurrent liveness challenges")
 	}
 	core.ValidateInput(input)
 
@@ -364,6 +380,9 @@ func ProveTermination(cur realm, challengeID uint64) (survived bool, note string
 		ch.ChallengerBond = 0
 		releaseUGNOT(cur, ch.Challenger, refund)
 		return false, ch.Note
+	}
+	if runtime.ChainHeight() >= ch.DeadlineHeight {
+		panic("liveness deadline already passed")
 	}
 
 	broken, reason := evaluateCandidate(s.Fn, b.Spec, ch.Input)
@@ -533,26 +552,36 @@ func CancelBounty(cur realm, bountyID uint64) int64 {
 	return refund
 }
 
-// Read-only accessors for external realms, tests, and Render().
-func GetBounty(bountyID uint64) *Bounty {
+// Read-only value-copy accessors (zero mutable pointer escape across realm boundaries).
+func GetBounty(bountyID uint64) (Bounty, bool) {
 	if bountyID == 0 || bountyID > uint64(len(bounties)) {
-		return nil
+		return Bounty{}, false
 	}
-	return bounties[bountyID-1]
+	cp := *bounties[bountyID-1]
+	cp.Spec = nil
+	smoke := make([]string, len(cp.SmokeInputs))
+	copy(smoke, cp.SmokeInputs)
+	cp.SmokeInputs = smoke
+	subsCopy := make([]uint64, len(cp.SubIDs))
+	copy(subsCopy, cp.SubIDs)
+	cp.SubIDs = subsCopy
+	return cp, true
 }
 
-func GetSubmission(subID uint64) *Submission {
+func GetSubmission(subID uint64) (Submission, bool) {
 	if subID == 0 || subID > uint64(len(submissions)) {
-		return nil
+		return Submission{}, false
 	}
-	return submissions[subID-1]
+	cp := *submissions[subID-1]
+	cp.Fn = nil
+	return cp, true
 }
 
-func GetChallenge(challengeID uint64) *LivenessChallenge {
+func GetChallenge(challengeID uint64) (LivenessChallenge, bool) {
 	if challengeID == 0 || challengeID > uint64(len(challenges)) {
-		return nil
+		return LivenessChallenge{}, false
 	}
-	return challenges[challengeID-1]
+	return *challenges[challengeID-1], true
 }
 
 func BountyCount() int     { return len(bounties) }
@@ -562,27 +591,24 @@ func TotalPaidOut() int64  { return totalPaidOut }
 func TotalSlashed() int64  { return totalSlashed }
 
 func mustGetBounty(id uint64) *Bounty {
-	b := GetBounty(id)
-	if b == nil {
+	if id == 0 || id > uint64(len(bounties)) {
 		panic("bounty not found")
 	}
-	return b
+	return bounties[id-1]
 }
 
 func mustGetSubmission(id uint64) *Submission {
-	s := GetSubmission(id)
-	if s == nil {
+	if id == 0 || id > uint64(len(submissions)) {
 		panic("submission not found")
 	}
-	return s
+	return submissions[id-1]
 }
 
 func mustGetChallenge(id uint64) *LivenessChallenge {
-	c := GetChallenge(id)
-	if c == nil {
+	if id == 0 || id > uint64(len(challenges)) {
 		panic("challenge not found")
 	}
-	return c
+	return challenges[id-1]
 }
 
 func commitKey(subID uint64, breaker address) string {

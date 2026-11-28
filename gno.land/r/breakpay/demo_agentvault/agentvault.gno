@@ -45,6 +45,9 @@ func CreatePolicy(cur realm, agent address, dailyCap int64) uint64 {
 	if paused {
 		panic("agentvault is emergency paused")
 	}
+	if len(policies) >= 64 {
+		panic("max policies cap reached")
+	}
 	if dailyCap <= 0 {
 		panic("dailyCap must be positive")
 	}
