@@ -7,6 +7,7 @@
 package demo_solvers
 
 import (
+	"math/bits"
 	"strconv"
 	"strings"
 )
@@ -59,34 +60,17 @@ func AmmSlopRounding(input string) string {
 	return strconv.FormatInt(dy, 10)
 }
 
-// AmmClean is a rock-solid, panic-free, overflow-safe constant-product swap
-// solver that strictly preserves (x+dx)*(y-dy) >= x*y.
+// AmmClean is a rock-solid, panic-free, exact 128-bit overflow-free constant-product
+// swap solver that strictly preserves (x+dx)*(y-dy) >= x*y across the entire positive int64 domain.
 func AmmClean(input string) string {
 	x, y, dx, ok := ParseSwapInput(input)
 	if !ok || x <= 0 || y <= 0 || dx <= 0 {
 		return "ERR"
 	}
-	const maxInt64 int64 = 9223372036854775807
-	if x > maxInt64-dx {
-		return "ERR"
-	}
-	denom := x + dx
-	// Overflow-safe floor(dx * y / denom) without 128-bit overflow for realistic pools.
-	if dx > maxInt64/y {
-		// Split dx = q*denom + r so dx*y/denom = q*y + (r*y)/denom.
-		q := dx / denom
-		r := dx % denom
-		if q > 0 && y > maxInt64/q {
-			return "ERR"
-		}
-		if r > 0 && y > maxInt64/r {
-			return "ERR"
-		}
-		dy := q*y + (r*y)/denom
-		return strconv.FormatInt(dy, 10)
-	}
-	dy := (dx * y) / denom
-	return strconv.FormatInt(dy, 10)
+	hi, lo := bits.Mul64(uint64(dx), uint64(y))
+	denom := uint64(x) + uint64(dx)
+	dy, _ := bits.Div64(hi, lo, denom)
+	return strconv.FormatUint(dy, 10)
 }
 
 // AmmInvariantSpec deterministically checks whether output satisfies the

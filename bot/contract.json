@@ -1,0 +1,38 @@
+{
+  "task": "BreakPay pure-stdlib Go 1.26 Breaker Bot, Onyx ABCI RPC client, deterministic AMM slop hunter, and JSON-RPC 2.0 MCP server",
+  "symbols": [
+    "SplitSlashBond",
+    "LivenessChallengerBond",
+    "ComputeCommitHash",
+    "VerifyCommitHash",
+    "ReferenceAMMSwap",
+    "HuntAMM",
+    "Client.Status",
+    "Client.QueryRender",
+    "Server.Serve"
+  ],
+  "preconditions": [
+    "SplitSlashBond accepts any int64 bond and treats bond <= 0 as returning (0, 0) without panicking",
+    "ComputeCommitHash requires non-empty breaker address and len(input) <= 4096 bytes, returning ErrInvalidInput otherwise",
+    "Client.Status and Client.QueryRender require a non-nil context and non-empty https/http RPC base URL",
+    "HuntAMM requires a non-nil SolverFunc and returns ErrNilSolver when solver is nil"
+  ],
+  "postconditions": [
+    "SplitSlashBond returns (reward, fee) with reward >= 0, fee >= 0, and reward + fee == bond for all bond >= 0",
+    "ComputeCommitHash returns a 64-character lowercase hex SHA-256 digest matching gno.land/p/breakpay/core bit-for-bit",
+    "VerifyCommitHash returns true only when expectedHex matches the length-prefixed domain-separated SHA-256 of (subID, breaker, salt, input) via subtle.ConstantTimeCompare",
+    "HuntAMM returns Found == true with the first failing input and exact reason whenever a solver panics, is non-deterministic, or violates ReferenceAMMSwap"
+  ],
+  "invariants": [
+    "Bond conservation holds for all non-negative bond inputs including math.MaxInt64 (witness: bond = 20_000_000 yields 19_000_000 + 1_000_000 == 20_000_000)",
+    "ReferenceAMMSwap preserves constant-product invariant (x+dx)*(y-dy) >= x*y and never panics on any arbitrary string input (witness: input \"1000,1000,100\" yields \"90\")",
+    "HTTP response body reads are strictly bounded by MaxResponseBytes (1 MiB) and drained via io.CopyN before Close to preserve HTTP/1.1 connection reuse",
+    "JSON-RPC 2.0 MCP Server processes bounded lines, never panics on malformed JSON, and returns structured JSON-RPC error codes (-32700, -32601, -32602)"
+  ],
+  "failure_modes": [
+    "Oversized HTTP response body exceeding 1 MiB returns ErrResponseTooLarge",
+    "Non-200 HTTP status or Tendermint ABCI non-zero response code returns wrapped ErrRPCStatus",
+    "Front-runner address substitution or cross-submission replay fails VerifyCommitHash cleanly (returns false)",
+    "Panicking or non-deterministic candidate solver inside HuntAMM is recovered safely and returns err == nil with Found == true and Category != \"\" rather than crashing"
+  ]
+}

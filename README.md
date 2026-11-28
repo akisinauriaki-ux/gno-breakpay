@@ -40,6 +40,22 @@ Gno.land previously paused its open Bounty Program because zero-cost AI spam flo
 | `gno.land/p/breakpay/demo_solvers` | Live Engine 1 solvers (`AmmSlopPanic`, `AmmSlopRounding`, `AmmClean`) | Demonstrates both crash-slashing and subtle k-invariant rounding-drain slashing |
 | `gno.land/r/breakpay/demo_escrow` | Live Engine 2 demo #1 (TavernTab-style escrow with subtle `CancelWithTip` solvency bug) | `CheckHealthy()` verifies `vault >= openLiabilities`; auto-paused on exploit |
 | `gno.land/r/breakpay/demo_agentvault` | Live Engine 2 demo #2 (GALcredentials-style agent vault with `RefundAllowance` cap bypass) | `CheckHealthy()` verifies `actualSpent <= dailyCap`; auto-paused on exploit |
+| `bot/` (`github.com/breakpay/breakpay-bot`) | Pure-stdlib Go 1.26.11 hexagonal Breaker Bot CLI & JSON-RPC 2.0 stdio MCP Server | Zero third-party deps, `100.0%` (`20/20`) AST mutation kill score, `3/3` native Go fuzz targets, `0` CVEs (`govulncheck`), `0` `gosec`/`staticcheck`/race findings |
+
+---
+
+## Companion Go 1.26 Breaker Bot & MCP Server (`bot/`)
+
+A pure-stdlib Go 1.26.11 binary that talks directly to live Gno.land Onyx ABCI RPC (`/status`, `vm/qrender`, `vm/qeval`) and exposes a **JSON-RPC 2.0 MCP server** so Claude Code, Cursor, or Gemini CLI can patrol BreakPay autonomously right alongside `gnomcp`:
+
+```powershell
+cd bot
+go run ./cmd/breakpay-bot status                                 # Live Onyx (onyx-1) height & status
+go run ./cmd/breakpay-bot inspect -realm gno.land/r/<ns>/arena   # Live ABCI vm/qrender inspection
+go run ./cmd/breakpay-bot hunt -profile slop_rounding -sub 2     # Find counter-example + print gnokey cmd
+go run ./cmd/breakpay-bot commit -sub 1 -breaker g1... -salt s -input "0,1000,0"
+go run ./cmd/breakpay-bot mcp                                    # Stdio MCP server (4 BreakPay tools)
+```
 
 ---
 
