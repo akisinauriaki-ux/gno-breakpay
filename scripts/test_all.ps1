@@ -12,7 +12,8 @@ $pkgs = @(
     "gno.land\p\breakpay\demo_solvers",
     "gno.land\r\breakpay\demo_escrow",
     "gno.land\r\breakpay\demo_agentvault",
-    "gno.land\r\breakpay\arena"
+    "gno.land\r\breakpay\arena",
+    "gno.land\r\breakpay\demo"
 )
 
 $failed = 0
@@ -29,4 +30,4 @@ if ($failed -gt 0) {
     Write-Host "`nFAILED PACKAGES: $failed" -ForegroundColor Red
     exit 1
 }
-Write-Host "`nALL 5 BREAKPAY PACKAGES PASSED ONYX LINT + ADVERSARIAL TESTS!" -ForegroundColor Green
+Write-Host "`nALL 6 BREAKPAY PACKAGES PASSED ONYX LINT + ADVERSARIAL TESTS!" -ForegroundColor Green

@@ -21,7 +21,8 @@ $deployOrder = @(
     @{ Path = "gno.land/p/$Namespace/demo_solvers";    Dir = "gno.land\p\breakpay\demo_solvers" },
     @{ Path = "gno.land/r/$Namespace/demo_escrow";     Dir = "gno.land\r\breakpay\demo_escrow" },
     @{ Path = "gno.land/r/$Namespace/demo_agentvault"; Dir = "gno.land\r\breakpay\demo_agentvault" },
-    @{ Path = "gno.land/r/$Namespace/arena";           Dir = "gno.land\r\breakpay\arena" }
+    @{ Path = "gno.land/r/$Namespace/arena";           Dir = "gno.land\r\breakpay\arena" },
+    @{ Path = "gno.land/r/$Namespace/demo";            Dir = "gno.land\r\breakpay\demo" }
 )
 
 foreach ($pkg in $deployOrder) {
