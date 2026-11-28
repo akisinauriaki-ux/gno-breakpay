@@ -1,0 +1,2 @@
+module = "gno.land/r/breakpay/demo_escrow"
+gno = "0.9"

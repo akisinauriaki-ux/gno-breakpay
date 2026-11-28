@@ -1,0 +1,2 @@
+module = "gno.land/p/breakpay/demo_solvers"
+gno = "0.9"

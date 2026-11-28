@@ -8,10 +8,10 @@ import (
 func TestSplitSlashBond_ConservationAndOverflowSafety(t *testing.T) {
 	const maxInt64 int64 = 9223372036854775807
 	cases := []struct {
-		name        string
-		bond        int64
-		wantReward  int64
-		wantFee     int64
+		name       string
+		bond       int64
+		wantReward int64
+		wantFee    int64
 	}{
 		{"zero", 0, 0, 0},
 		{"negative", -500, 0, 0},
